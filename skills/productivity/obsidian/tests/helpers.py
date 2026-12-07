@@ -99,12 +99,12 @@ def start_server():
 
 
 def make_config_dir() -> str:
-    """Create a throwaway config folder holding a .env file (mode 0600)."""
+    """Create a throwaway config folder holding a config.json with an API key (mode 0600)."""
     d = tempfile.mkdtemp(prefix="obsidian-test-")
-    cred = Path(d) / ".env"
+    cred = Path(d) / "config.json"
     fd = os.open(cred, os.O_WRONLY | os.O_CREAT, 0o600)
     with os.fdopen(fd, "w") as fh:
-        fh.write(f"OBSIDIAN_API_KEY={_DUMMY_KEY}\n")
+        fh.write(json.dumps({"api_key": _DUMMY_KEY}) + "\n")
     return d
 
 

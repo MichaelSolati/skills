@@ -2,7 +2,7 @@
 
 The API key is looked up in this order, first match wins:
 
-1. A ``.env`` file in the config folder
+1. The ``api_key`` field of ``config.json`` in the config folder
 2. The OS keychain (macOS ``security``, Linux ``secret-tool``, Windows
    Credential Manager)
 3. The ``OBSIDIAN_API_KEY`` environment variable
@@ -26,7 +26,7 @@ SERVICE = "obsidian-skill"
 ACCOUNT = "api-key"
 ENV_VAR = "OBSIDIAN_API_KEY"
 CONFIG_DIR_ENV = "OBSIDIAN_CONFIG_DIR"
-ENV_FILE = ".env"
+CONFIG_FILE = "config.json"
 
 GET_KEY_HINT = "Obsidian → Settings → Community plugins → Local REST API → API Key"
 
@@ -106,27 +106,6 @@ def _check_permissions(path: Path) -> None:
         )
 
 
-def _parse_key(text: str) -> str | None:
-    """Read ``OBSIDIAN_API_KEY=...`` (or a bare single-token line) from *text*."""
-    for raw in text.splitlines():
-        line = raw.strip()
-        if not line or line.startswith("#"):
-            continue
-        if line.startswith("export "):
-            line = line[len("export "):].strip()
-        name, sep, value = line.partition("=")
-        if sep:
-            if name.strip() != ENV_VAR:
-                continue
-            value = value.strip()
-        else:
-            value = line
-        value = value.strip().strip('"').strip("'")
-        if value and not any(c.isspace() for c in value):
-            return value
-    return None
-
-
 def write_private(path: Path, text: str) -> None:
     """Write *text* to *path* with mode 0600 by writing a temp file and swapping it in.
 
@@ -146,48 +125,24 @@ def write_private(path: Path, text: str) -> None:
         raise
 
 
-def _read_env(path: Path) -> str:
-    try:
-        return path.read_text(encoding="utf-8")
-    except (OSError, UnicodeDecodeError):
-        raise AuthError(
-            "unreadable_env",
-            f"Can't read {path} as UTF-8 text.",
-            [f"Re-save {path} as UTF-8, or run `auth set` to rewrite it."],
-        ) from None
+def _config_path() -> Path:
+    return config_dir() / CONFIG_FILE
 
 
-def _file_key() -> tuple[str, str] | None:
-    path = config_dir() / ENV_FILE
-    if not path.is_file():
+def _config_key() -> tuple[str, str] | None:
+    from .settings import load_settings  # settings imports this module
+
+    path = _config_path()
+    key = load_settings().get("api_key")
+    if not isinstance(key, str) or not key.strip():
         return None
     _check_permissions(path)
-    key = _parse_key(_read_env(path))
-    return (key, f"file:{path}") if key else None
-
-
-def _is_key_line(line: str) -> bool:
-    stripped = line.strip()
-    if stripped.startswith("export "):
-        stripped = stripped[len("export "):].strip()
-    return stripped.partition("=")[0].strip() == ENV_VAR
+    return key.strip(), f"file:{path}"
 
 
 def file_has_key() -> bool:
-    """True when the ``.env`` file holds a key (which then outranks the keychain)."""
-    path = config_dir() / ENV_FILE
-    return path.is_file() and _parse_key(_read_env(path)) is not None
-
-
-def _write_file(key: str) -> Path:
-    """Set OBSIDIAN_API_KEY in ``.env``, keeping any other lines that are already there."""
-    d = ensure_config_dir()
-    path = d / ENV_FILE
-    lines = _read_env(path).splitlines() if path.is_file() else []
-    lines = [ln for ln in lines if not _is_key_line(ln)]
-    lines.append(f"{ENV_VAR}={key}")
-    write_private(path, "\n".join(lines) + "\n")
-    return path
+    """True when ``config.json`` holds a key (which then outranks the keychain)."""
+    return _config_key() is not None
 
 
 # ---------------------------------------------------------------------------
@@ -256,7 +211,7 @@ def keychain_set(key: str) -> None:
         raise AuthError(
             "keychain_unavailable",
             "No supported OS keychain found.",
-            ["Use the .env file instead: `auth set` (without --keychain)."],
+            ["Use the config file instead: `auth set` (without --keychain)."],
         )
     try:
         if backend == "macos":
@@ -279,13 +234,13 @@ def keychain_set(key: str) -> None:
         raise AuthError(
             "keychain_failed",
             "The OS keychain did not answer in time.",
-            ["Unlock it or answer its prompt and try again, or use the .env file: `auth set` (without --keychain)."],
+            ["Unlock it or answer its prompt and try again, or use the config file: `auth set` (without --keychain)."],
         ) from None
     except (OSError, subprocess.SubprocessError) as e:
         raise AuthError(
             "keychain_failed",
             f"Can't run the OS keychain tool: {redact(str(e), key)}",
-            ["Use the .env file instead: `auth set` (without --keychain)."],
+            ["Use the config file instead: `auth set` (without --keychain)."],
         ) from None
     if r.returncode != 0:
         raise AuthError("keychain_failed", "The OS keychain rejected the key.", [redact(r.stderr.strip(), key)[:200]])
@@ -379,7 +334,7 @@ def _win_delete() -> bool:  # pragma: no cover - Windows only
 
 def resolve_key() -> tuple[str, str] | None:
     """Return ``(key, source)`` for the first credential found, or None."""
-    found = _file_key()
+    found = _config_key()
     if found:
         return found
     key = keychain_get()
@@ -411,22 +366,20 @@ def set_key(key: str, *, keychain: bool = False) -> str:
     if keychain:
         keychain_set(key)
         return "keychain"
-    return f"file:{_write_file(key)}"
+    from .settings import save_settings
+
+    save_settings({"api_key": key})
+    return f"file:{_config_path()}"
 
 
 def clear_key() -> list[str]:
     """Remove the stored key. Returns what was removed."""
     removed: list[str] = []
-    path = config_dir() / ENV_FILE
-    if path.is_file():
-        lines = _read_env(path).splitlines()
-        kept = [ln for ln in lines if not _is_key_line(ln)]
-        if len(kept) != len(lines):
-            if any(ln.strip() for ln in kept):
-                write_private(path, "\n".join(kept) + "\n")
-            else:
-                path.unlink()
-            removed.append(f"file:{path}")
+    if file_has_key():
+        from .settings import save_settings
+
+        save_settings({"api_key": None})
+        removed.append(f"file:{_config_path()}")
     if keychain_delete():
         removed.append("keychain")
     return removed

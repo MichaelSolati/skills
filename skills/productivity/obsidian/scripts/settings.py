@@ -1,7 +1,8 @@
-"""Non-secret settings for the Obsidian skill, stored as JSON next to the ``.env`` file.
+"""Settings and the API key for the Obsidian skill, stored as JSON in the config folder.
 
 Supported keys (all optional):
 
+* ``api_key``       The Local REST API key (written by ``auth set``, never printed)
 * ``url``           Full base URL, e.g. ``https://127.0.0.1:27124``
 * ``host``/``port`` Used when ``url`` is not set
 * ``cert_sha256``   Pinned SHA-256 fingerprint of Obsidian's TLS certificate
