@@ -47,14 +47,14 @@ The skill looks for the API key in this order:
 
 | Source | Details |
 |--------|---------|
-| `.env` in the config folder | Holds `OBSIDIAN_API_KEY=...`. The file must not be readable by other users (use mode `0600`). Windows has no file modes, so the skill doesn't check or set them there; keep the config folder under `%APPDATA%`, which only your account can read by default. Other lines are left alone. |
+| `api_key` in `config.json` | `auth set` writes it. The file must not be readable by other users (use mode `0600`). Windows has no file modes, so the skill doesn't check or set them there; keep the config folder under `%APPDATA%`, which only your account can read by default. Other settings are left alone. |
 | OS keychain | Used if you ran `auth set --keychain`. |
 | `OBSIDIAN_API_KEY` environment variable | Used last. |
 
-`config.json` in the same folder holds your settings and the pinned certificate
-fingerprint. See [Settings](#settings).
+`config.json` also holds your settings and the pinned certificate
+fingerprint. See [Settings](#settings). Earlier versions kept the key in a `.env` file. The skill no longer reads it, so run `auth set` once to move the key.
 
-The skill writes `.env` and `config.json` by writing a temporary file and swapping it in, so an interrupted write leaves the old file whole. If either is a symlink, the link stays and the write lands on its target.
+The skill writes `config.json` by writing a temporary file and swapping it in, so an interrupted write leaves the old file whole. If it is a symlink, the link stays and the write lands on its target.
 
 The key is never a command-line argument. To see which source the skill used, run
 `auth status`. It shows only the last 4 characters of the key. A usage error (an unknown

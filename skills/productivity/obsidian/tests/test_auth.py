@@ -48,6 +48,10 @@ def write_cred(d: str, name: str, text: str, mode: int = 0o600) -> Path:
     return path
 
 
+def write_key(d: str, key: str = KEY, mode: int = 0o600, **extra) -> Path:
+    return write_cred(d, "config.json", json.dumps({"api_key": key, **extra}) + "\n", mode=mode)
+
+
 @test("no key: exits 4 with a structured error that says how to fix it")
 def _():
     with tempfile.TemporaryDirectory() as d:
@@ -74,10 +78,10 @@ def _():
         r = cli(d, "auth", "set", stdin=KEY + "\n")
         assert_eq(r.returncode, 0, r.stderr)
         assert_not_in(KEY, r.stdout + r.stderr)
-        path = Path(d) / ".env"
+        path = Path(d) / "config.json"
         assert_mode(path, 0o600, "file mode")
         assert_mode(d, 0o700, "dir mode")
-        assert_in(KEY, path.read_text())
+        assert_eq(json.loads(path.read_text())["api_key"], KEY)
 
 
 @test("auth set: rejects empty and whitespace keys")
@@ -86,13 +90,13 @@ def _():
         for bad in ("\n", "two words\n"):
             r = cli(d, "auth", "set", stdin=bad)
             assert_eq(r.returncode, 4, f"{bad!r} should be rejected")
-        assert_eq((Path(d) / ".env").exists(), False)
+        assert_eq((Path(d) / "config.json").exists(), False)
 
 
 @test("auth status: reports the source and masks the key")
 def _():
     with tempfile.TemporaryDirectory() as d:
-        write_cred(d, ".env", f"OBSIDIAN_API_KEY={KEY}\n")
+        write_key(d)
         r = cli(d, "auth", "status")
         out = json.loads(r.stdout)
         assert_eq(out["configured"], True)
@@ -101,10 +105,10 @@ def _():
         assert_eq(out["key"], "…" + KEY[-4:])
 
 
-@test("lookup order: .env file beats the environment variable")
+@test("lookup order: config.json beats the environment variable")
 def _():
     with tempfile.TemporaryDirectory() as d:
-        write_cred(d, ".env", f"OBSIDIAN_API_KEY={KEY}\n")
+        write_key(d)
         r = cli(d, "auth", "status", env_extra={"OBSIDIAN_API_KEY": OTHER})
         out = json.loads(r.stdout)
         assert_in("file:", out["source"])
@@ -119,12 +123,12 @@ def _():
         assert_eq(out["source"], "env:OBSIDIAN_API_KEY")
 
 
-@test("a .env file readable by others is refused")
+@test("a config.json with a key readable by others is refused")
 def _():
     if not POSIX:
         return  # Windows has no mode bits, so auth.py skips this check there
     with tempfile.TemporaryDirectory() as d:
-        write_cred(d, ".env", f"OBSIDIAN_API_KEY={KEY}\n", mode=0o644)
+        write_key(d, mode=0o644)
         r = cli(d, "--url", "http://127.0.0.1:1", "tags")
         assert_eq(r.returncode, 4, "exit code")
         err = json.loads(r.stderr)
@@ -133,34 +137,50 @@ def _():
         assert_not_in(KEY, r.stderr)
 
 
-@test("auth set keeps other lines in .env and replaces an existing key")
+@test("auth set keeps other settings in config.json and replaces an existing key")
 def _():
     with tempfile.TemporaryDirectory() as d:
-        write_cred(d, ".env", "FOO=bar\nOBSIDIAN_API_KEY=old-key-0000\n")
+        write_key(d, "old-key-0000", url="https://127.0.0.1:27124")
         r = cli(d, "auth", "set", stdin=KEY + "\n")
         assert_eq(r.returncode, 0, r.stderr)
-        text = (Path(d) / ".env").read_text()
-        assert_in("FOO=bar", text)
-        assert_in(f"OBSIDIAN_API_KEY={KEY}", text)
-        assert_not_in("old-key-0000", text)
+        cfg = json.loads((Path(d) / "config.json").read_text())
+        assert_eq(cfg, {"api_key": KEY, "url": "https://127.0.0.1:27124"})
         r = cli(d, "auth", "clear")
-        text = (Path(d) / ".env").read_text()
-        assert_eq(text, "FOO=bar\n", "clear removes only the key line")
+        cfg = json.loads((Path(d) / "config.json").read_text())
+        assert_eq(cfg, {"url": "https://127.0.0.1:27124"}, "clear removes only the key")
 
 
-@test("auth clear: removes the .env file")
+@test("auth set refuses to overwrite a config.json that isn't valid JSON")
+def _():
+    with tempfile.TemporaryDirectory() as d:
+        path = write_cred(d, "config.json", "not json")
+        r = cli(d, "auth", "set", stdin=KEY + "\n")
+        assert_eq(r.returncode, 1, r.stderr)
+        assert_not_in("Traceback", r.stderr)
+        assert_eq(path.read_text(), "not json")
+
+
+@test("a .env file is ignored: the key must be in config.json")
 def _():
     with tempfile.TemporaryDirectory() as d:
         write_cred(d, ".env", f"OBSIDIAN_API_KEY={KEY}\n")
+        assert_eq(json.loads(cli(d, "auth", "status").stdout)["configured"], False)
+
+
+@test("auth clear: reports the removed config.json key")
+def _():
+    with tempfile.TemporaryDirectory() as d:
+        write_key(d)
         r = cli(d, "auth", "clear")
         assert_eq(r.returncode, 0)
-        assert_eq((Path(d) / ".env").exists(), False)
+        assert_eq(json.loads(r.stdout)["cleared"], [f"file:{Path(d) / 'config.json'}"])
+        assert_eq(json.loads((Path(d) / "config.json").read_text()), {})
 
 
 @test("plain HTTP to a non-local host is refused before the key is sent")
 def _():
     with tempfile.TemporaryDirectory() as d:
-        write_cred(d, ".env", f"OBSIDIAN_API_KEY={KEY}\n")
+        write_key(d)
         r = cli(d, "--url", "http://example.com:27123", "tags")
         assert_eq(r.returncode, 1)
         assert_in("plain HTTP", r.stderr)
@@ -184,7 +204,7 @@ def keychain_cli(config_dir: str, bindir: str, *args: str, env_extra: dict | Non
     return cli(config_dir, *args, env_extra=extra, stdin=stdin)
 
 
-@test("keychain: set --keychain stores the key, and lookup order is .env > keychain > env var")
+@test("keychain: set --keychain stores the key, and lookup order is config.json > keychain > env var")
 def _():
     if not sys.platform.startswith("linux"):
         return
@@ -196,21 +216,21 @@ def _():
         env = {"OBSIDIAN_API_KEY": OTHER}
         st = json.loads(keychain_cli(d, b, "auth", "status", env_extra=env).stdout)
         assert_eq(st["source"], "keychain", "keychain beats the env var")
-        write_cred(d, ".env", f"OBSIDIAN_API_KEY={OTHER}\n")
+        write_key(d, OTHER)
         st = json.loads(keychain_cli(d, b, "auth", "status").stdout)
         assert st["source"].startswith("file:"), st
 
 
-@test("keychain: set --keychain warns when a .env key would shadow it, and clear removes both")
+@test("keychain: set --keychain warns when a config.json key would shadow it, and clear removes both")
 def _():
     if not sys.platform.startswith("linux"):
         return
     with tempfile.TemporaryDirectory() as d, tempfile.TemporaryDirectory() as b:
-        write_cred(d, ".env", f"OBSIDIAN_API_KEY={OTHER}\n")
+        write_key(d, OTHER)
         r = keychain_cli(d, b, "auth", "set", "--keychain", stdin=KEY + "\n")
         assert_in("takes priority", json.loads(r.stdout)["warning"])
         r = keychain_cli(d, b, "auth", "clear")
-        assert_eq(sorted(json.loads(r.stdout)["cleared"]), sorted([f"file:{Path(d) / '.env'}", "keychain"]))
+        assert_eq(sorted(json.loads(r.stdout)["cleared"]), sorted([f"file:{Path(d) / 'config.json'}", "keychain"]))
         st = json.loads(keychain_cli(d, b, "auth", "status").stdout)
         assert_eq(st["configured"], False)
 
@@ -327,14 +347,14 @@ def _():
         assert_in("env:OBSIDIAN_API_KEY", r.stdout)
 
 
-@test("lookup order stays .env > keychain > env var")
+@test("lookup order stays config.json > keychain > env var")
 def _():
     auth._lookup_cache.clear()
     with config_dir() as d, mock.patch.object(auth, "_backend", lambda: "linux"), \
             mock.patch.object(auth, "_run", lambda *a, **k: subprocess.CompletedProcess(a, 0, "kc\n", "")), \
             mock.patch.dict(os.environ, {"OBSIDIAN_API_KEY": "from-env"}):
         assert_eq(auth.resolve_key(), ("kc", "keychain"))
-        auth.write_private(d / ".env", "OBSIDIAN_API_KEY=from-file\n")
+        auth.write_private(d / "config.json", '{"api_key": "from-file"}\n')
         assert_eq(auth.resolve_key()[0], "from-file")
     auth._lookup_cache.clear()
 

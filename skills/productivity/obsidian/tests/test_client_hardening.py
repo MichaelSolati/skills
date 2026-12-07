@@ -191,10 +191,10 @@ def _():
 @test("--url with no scheme or a bad port exits 1 with a JSON error, no traceback")
 def _():
     with tempfile.TemporaryDirectory() as d:
-        auth_file = Path(d) / ".env"
+        auth_file = Path(d) / "config.json"
         fd = os.open(auth_file, os.O_WRONLY | os.O_CREAT, 0o600)
         with os.fdopen(fd, "w") as fh:
-            fh.write(f"OBSIDIAN_API_KEY={KEY}\n")
+            fh.write(json.dumps({"api_key": KEY}) + "\n")
         for url in ("127.0.0.1:27124", "https://127.0.0.1:99999"):
             r = cli(d, "tags", url=url)
             assert_eq(r.returncode, 1, f"{url}: {r.stderr}")
@@ -202,17 +202,16 @@ def _():
             assert_in("Invalid URL", json.loads(r.stderr)["error"])
 
 
-# ---- A6: unreadable .env ----------------------------------------------------
+# ---- A6: unreadable config.json ----------------------------------------------
 
 
-@test("a non-UTF-8 .env gives an unreadable_env error (exit 4), not a traceback")
+@test("a non-UTF-8 config.json counts as no key (exit 4), not a traceback")
 def _():
     with tempfile.TemporaryDirectory() as d:
-        fd = os.open(Path(d) / ".env", os.O_WRONLY | os.O_CREAT, 0o600)
+        fd = os.open(Path(d) / "config.json", os.O_WRONLY | os.O_CREAT, 0o600)
         with os.fdopen(fd, "wb") as fh:
-            fh.write("OBSIDIAN_API_KEY=k\n".encode("utf-16"))
-        st = json.loads(cli(d, "auth", "status").stdout)
-        assert_eq(st["error"], "unreadable_env")
+            fh.write('{"api_key": "k"}\n'.encode("utf-16"))
+        assert_eq(json.loads(cli(d, "auth", "status").stdout)["configured"], False)
         r = cli(d, "tags", url="http://127.0.0.1:1")
         assert_eq(r.returncode, 4, r.stderr)
         assert_not_in("Traceback", r.stderr)
@@ -266,11 +265,11 @@ def _():
         assert_mode(p, 0o600)
 
 
-@test(".env writes go through os.replace, keep 0600 and keep other lines")
+@test("api_key writes go through os.replace, keep 0600 and keep other settings")
 def _():
     with config_dir() as d:
-        p = d / ".env"
-        p.write_text("OTHER=1\nOBSIDIAN_API_KEY=old\n")
+        p = d / "config.json"
+        p.write_text(json.dumps({"url": "https://a:1", "api_key": "old"}))
         os.chmod(p, 0o600)
         with failing_replace():
             try:
@@ -279,26 +278,26 @@ def _():
                 pass
             else:
                 raise AssertionError("set_key should write through os.replace")
-        assert_in("OBSIDIAN_API_KEY=old", p.read_text())
+        assert_eq(json.loads(p.read_text())["api_key"], "old")
         auth.set_key("newkey-1234567890abcdef")
-        assert_eq(p.read_text(), "OTHER=1\nOBSIDIAN_API_KEY=newkey-1234567890abcdef\n")
+        assert_eq(json.loads(p.read_text()), {"url": "https://a:1", "api_key": "newkey-1234567890abcdef"})
         assert_mode(p, 0o600)
         auth.clear_key()
-        assert_eq(p.read_text(), "OTHER=1\n")
+        assert_eq(json.loads(p.read_text()), {"url": "https://a:1"})
         assert_mode(p, 0o600)
 
 
-# ---- A10: group-readable .env -----------------------------------------------
+# ---- A10: group-readable config.json -----------------------------------------------
 
 
-@test("a .env readable by group (0640) or other (0604) is refused as insecure_permissions")
+@test("a config.json holding a key, readable by group (0640) or other (0604) is refused as insecure_permissions")
 def _():
     if not POSIX:
         return  # Windows has no mode bits, so auth.py skips this check there
     for mode in (0o640, 0o604):
         with tempfile.TemporaryDirectory() as d:
-            p = Path(d) / ".env"
-            p.write_text(f"OBSIDIAN_API_KEY={KEY}\n")
+            p = Path(d) / "config.json"
+            p.write_text(json.dumps({"api_key": KEY}))
             os.chmod(p, mode)
             st = json.loads(cli(d, "auth", "status").stdout)
             assert_eq(st["error"], "insecure_permissions", oct(mode))
@@ -521,11 +520,11 @@ def _():
     assert all(str(os.getpid()) not in n for n, _m in seen), "temp name is built from the pid"
 
 
-@test("clear_key is atomic: a failed swap keeps the old .env whole")
+@test("clear_key is atomic: a failed swap keeps the old config.json whole")
 def _():
     with config_dir() as d:
-        p = d / ".env"
-        p.write_text("OTHER=1\nOBSIDIAN_API_KEY=old-key-1234567\n")
+        p = d / "config.json"
+        p.write_text(json.dumps({"url": "https://a:1", "api_key": "old-key-1234567"}))
         os.chmod(p, 0o600)
         before = p.read_text()
         with failing_replace():
@@ -536,7 +535,7 @@ def _():
             else:
                 raise AssertionError("clear_key should write through os.replace")
         assert_eq(p.read_text(), before)
-        assert_eq([x.name for x in d.iterdir()], [".env"], "temp file left behind")
+        assert_eq([x.name for x in d.iterdir()], ["config.json"], "temp file left behind")
 
 
 @test("a request URL http.client rejects is a config error (kind config, status 1), not offline")

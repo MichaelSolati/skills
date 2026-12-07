@@ -48,7 +48,7 @@ Never ask the user to paste the key into the conversation, and never put it in a
 | 5 | The TLS certificate changed. | Ask the user to confirm the change, then run `auth trust --reset`. |
 | 130 | The command was stopped with Ctrl-C. | Run it again if you still need the result. |
 
-The script looks for the key in the `.env` file in the config folder, then in the OS keychain, then in the `OBSIDIAN_API_KEY` environment variable. `auth status` shows which source it used and only the last 4 characters of the key.
+The script looks for the key in the `api_key` field of `config.json` in the config folder, then in the OS keychain, then in the `OBSIDIAN_API_KEY` environment variable. `auth status` shows which source it used and only the last 4 characters of the key.
 
 ## Quick examples
 

@@ -35,8 +35,8 @@ def cmd_auth(args, cfg: dict) -> None:
         result = {"saved": True, "location": where, "next": "Run `setup` to verify the connection."}
         if args.keychain and auth.file_has_key():
             result["warning"] = (
-                f"The {auth.ENV_FILE} file in {auth.config_dir()} also holds a key and takes priority. "
-                "Run `auth clear` first, or edit that file, to use the keychain key."
+                f"The {auth.CONFIG_FILE} file in {auth.config_dir()} also holds a key and takes priority. "
+                "Run `auth clear` first, or remove api_key from that file, to use the keychain key."
             )
         _print(result)
         return
