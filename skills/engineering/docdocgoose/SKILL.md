@@ -1,6 +1,6 @@
 ---
 name: docdocgoose
-description: Review code comments, doc comments, docstrings, and markdown docs in a change set, in any language, then cut what restates the code, fix what has drifted from it, and tighten what's left. Use when the user asks to trim, clean up, or review comments or docs, says a diff has too many or noisy comments, or wants a doc pass before a PR. Agents should reach for it after writing a large change, since agent-written code tends to carry narrating comments, even if nobody says "doc pass". Can run as a preview that reports verdicts without editing.
+description: Cut comments and docs that restate the code, fix ones that drifted, and tighten the rest, in a diff. Use when asked to trim or review comments or docs. Agents should load it before reporting any coding task done or running git commit, even if nobody asked about docs, because code an agent just wrote is where narrating comments pile up.
 ---
 
 # docdocgoose
@@ -8,6 +8,10 @@ description: Review code comments, doc comments, docstrings, and markdown docs i
 This skill reviews the documentation in a change and keeps only what earns its place. Most comments fail in one of three ways: they restate the code, they're wrong because the code moved on, or they defend a decision instead of stating a fact. Fix all three, then tighten the wording of what survives.
 
 The goal is fewer, truer docs. A reader should trust every comment that's left.
+
+## When to run this without being asked
+
+Run it yourself when your own change added or edited comments, docstrings, or markdown: after the code works and before you commit, open a PR, or tell the user you're done. You wrote those comments moments ago, so you're the likeliest source of the narration this skill cuts. Scope it to your diff (no target), and skip it for changes that touch no docs.
 
 ## Steps
 

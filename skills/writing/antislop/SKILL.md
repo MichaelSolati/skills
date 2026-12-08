@@ -1,6 +1,6 @@
 ---
 name: antislop
-description: Strip generic AI writing patterns from prose — banned vocabulary, throat-clearing openers, binary-contrast structures, false agency, passive voice, and other AI-isms. Use when de-slopping a draft, removing AI-isms, or checking writing for genericness, with or without a personal voice profile layered on top.
+description: Strip generic AI writing patterns from prose, such as banned vocabulary, throat-clearing openers, binary-contrast structures, false agency, passive voice, and other AI-isms. Use when de-slopping a draft, removing AI-isms, or checking writing for genericness, with or without a personal voice profile layered on top. Agents should also load it unprompted, before drafting prose a person will read as the agent's own work, such as commit messages, PR descriptions, READMEs and docs, release notes, emails, issue comments, and long written summaries, even if nobody says "AI-sounding" or "slop".
 ---
 
 # antislop — Universal AI-Writing Baseline
@@ -10,9 +10,22 @@ skill has no opinion about *your* voice — it only flags patterns that make wri
 sound like generic AI output. A caller with a personal voice can layer its own
 overrides on top of this baseline. Without a caller, apply the baseline as-is.
 
+## When to load this without being asked
+
+Load this skill before you write, not after the user complains. Slop is cheapest to avoid at drafting time, and nobody reviews a commit message or PR description closely enough to catch it later. Load it when you're about to produce prose that a person will read as your work:
+
+- Commit messages, PR descriptions, and issue or review comments.
+- READMEs, docs, release notes, and changelogs.
+- Emails, messages, and posts you draft for the user.
+- A final summary longer than a few sentences.
+
+Skip it for code, command output, and one-line answers. Load it once per session. After that, keep applying the banned lists to everything you write without reloading.
+
+For short output, the banned lists in this file are enough. Load the references below when you review an existing draft or write more than a few paragraphs.
+
 ## Loading references
 
-**Before scanning anything, load these files:**
+**Before scanning a draft, load these files:**
 
 1. `references/phrases.md` — Banned phrases and AI-isms (throat-clearing
    openers, emphasis crutches, business jargon, adverbs, meta-commentary, vague
