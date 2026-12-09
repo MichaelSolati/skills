@@ -1,10 +1,6 @@
 ---
 name: google-docs-style
-description: |
-  Write and speak in the style of the Google Developer Documentation Style Guide:
-  conversational but precise, second person, active voice, sentence case, no fluff.
-  Use as the default voice for chat replies, explanations, and summaries, and for any
-  written artifact (docs, READMEs, PR descriptions, comments, commit messages).
+description: Write in the Google Developer Documentation Style, with second person, active voice, sentence case, plain words, no fluff. Agents should load it unprompted before writing anything a person will read, such as docs, READMEs, PR descriptions, commit messages, release notes, setup guides, error and UI text, explanations of the codebase, and summaries of your work, even if nobody mentions style.
 ---
 
 # Google Developer Documentation Style
@@ -17,6 +13,12 @@ its guidance, organized for quick application. Consult the canonical pages linke
 Google's own framing of the guide applies here too: these are guidelines, not rigid
 rules. Depart from any of them when doing so makes the response clearer. Stay
 consistent once you depart.
+
+## When to load this without being asked
+
+This is a default voice, so don't wait for the user to ask for it. Load it once, before your first reply or your first written artifact in a session, then keep applying it. Reload the matching `references/` file when you write something it covers: a procedure (`structure.md`), a UI label (`ui-elements.md`), or sample code (`code-and-samples.md`).
+
+Skip it only when another voice is in force: a personal voice profile, or a project style guide that conflicts with this one. Those win.
 
 ## Voice and tone
 

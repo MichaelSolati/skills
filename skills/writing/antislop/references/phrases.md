@@ -50,9 +50,10 @@ Replace with plain language.
 | Circle back | Return to, revisit |
 | On the same page | Aligned, agreed |
 
-## Adverbs
+## Empty Intensifiers
 
-Kill all adverbs. No -ly words. No softeners, no intensifiers, no hedges.
+Cut the softeners, intensifiers, and hedges below. Other -ly adverbs are a weak tell:
+cut one only when it adds no meaning or when it sits among other tells.
 
 Specific offenders:
 
@@ -126,3 +127,54 @@ Sentences that announce importance without naming the specific thing. Kill these
 - "The consequences are real"
 
 If a sentence says something is important/deep/structural without showing the specific thing, cut it or replace it with the specific thing.
+
+## AI Vocabulary by Family
+
+One of these words in a draft is weak evidence. A cluster of them is strong. The
+favorites change with each model generation, so treat these as examples, and don't
+assume a flagged word's synonyms are also flagged.
+
+| Family | Examples |
+|--------|----------|
+| Importance words | pivotal, crucial, key, vital, enduring, lasting, testament, indelible |
+| Analysis verbs | highlight, underscore, emphasize, showcase, reflect, align with, resonate with |
+| Growth verbs | foster, enhance, bolster, garner, cultivate, elevate |
+| Texture words | tapestry, landscape, interplay, intricate, meticulous, vibrant, rich |
+| Promotional words | boasts, nestled, groundbreaking, renowned, diverse array |
+| Sentence-opening transitions | Additionally, Moreover, Furthermore |
+
+These are ordinary words. "Vibrant" is fine for a color palette and "showcase" is fine
+for a product page. A lone "Additionally" is ordinary too. Several of these in one
+paragraph, or one with no meaning behind it, is the tell.
+Words in the always-banned list in `SKILL.md` are the exception: fix those on sight.
+
+## Source-Availability Hedges
+
+Chatbots fill gaps in their sources by pointing at the gap, then guessing. Say what is
+known, or say nothing.
+
+- "While specific details are limited / scarce"
+- "not widely documented / available / disclosed"
+- "based on available information"
+- "in the provided sources / search results"
+- "should be treated as X rather than Y"
+- "does not by itself establish"
+- "maintains a low profile" (about a person with no sourced details)
+
+If a real uncertainty matters to the reader, state it once and name what would settle
+it ("The changelog doesn't say when this shipped").
+
+## Chatbot Residue
+
+Text meant for the person chatting, left in the output.
+
+- "I hope this helps" / "Certainly!" / "Of course!" / "You're absolutely right!"
+- "Let me know if you'd like…" / "Would you like me to…" / "Is there anything else"
+- "As of my last knowledge update" / "As an AI language model"
+- Section recaps: "In summary," "In conclusion," "Overall," opening the last paragraph
+- Leftover placeholders: `[Your Name]`, `[Insert link]`, `INSERT_SOURCE_URL_HERE`, `2025-XX-XX`
+- Tracking parameters in links: `utm_source=openai`, `utm_source=chatgpt.com`
+- Text that stops mid-sentence
+
+Delete all of these. For placeholders and tracking parameters, check the whole document,
+because they hide in links and citations.
