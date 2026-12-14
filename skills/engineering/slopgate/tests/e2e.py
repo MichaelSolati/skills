@@ -224,7 +224,7 @@ def exercise(case: str, work: Path, extra: str) -> None:
 
     if shutil.which("graphify"):
         tracked = run("git ls-files graphify-out", work).stdout.split()
-        check(case, "graphify map is committed with the gate", bool(tracked), "no graphify-out files tracked")
+        check(case, "graphify map is gitignored, not committed", not tracked and "graphify-out/" in (work / ".gitignore").read_text(encoding="utf-8"), f"tracked: {tracked}")
     check(case, "AGENTS.md carries the graphify rules", "## graphify" in (work / "AGENTS.md").read_text(encoding="utf-8"))
     check(case, "CLAUDE.md imports AGENTS.md", "@AGENTS.md" in (work / "CLAUDE.md").read_text(encoding="utf-8"))
 

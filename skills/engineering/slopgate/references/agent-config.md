@@ -9,7 +9,7 @@ duplication check. `apply.py` turns it on when `graphify` is installed and leave
 A knowledge graph at `graphify-out/` lets an agent answer codebase questions without browsing raw source.
 
 - `apply.py` adds a graph update to the pre-commit gate. It reads the AST only, takes about a second
-  and costs no API calls. The step stages `graphify-out/` so the map is committed with the code, and it
+  and costs no API calls. `graphify-out/` goes in `.gitignore`, so the map stays local, and the step
   is skipped when graphify is not installed.
 - graphify is a third-party package that installs machine-wide. The user installs it once per machine
   (`uv tool install graphifyy` or `pipx install graphifyy`). When it is missing,

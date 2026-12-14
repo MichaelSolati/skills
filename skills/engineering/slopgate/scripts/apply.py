@@ -27,7 +27,7 @@ ASSETS = Path(__file__).resolve().parents[1] / "assets"
 JSCPD_STEP = ('command -v npx >/dev/null 2>&1 || { echo "slopgate - the duplication check needs Node.js (npx)" >&2; exit 1; }; '
               "npx --yes jscpd@5 .")
 # Skips quietly when graphify is not installed, so a missing tool never blocks a commit.
-GRAPHIFY_STEP = "command -v graphify >/dev/null 2>&1 && graphify update . && git add graphify-out || true"
+GRAPHIFY_STEP = "command -v graphify >/dev/null 2>&1 && graphify update . || true"
 # `gts lint` and `gts fix` only look at ts, tsx, js and jsx by default, so .mjs, .cjs, .mts and .cts sources would go unlinted.
 LINT_GLOB = '"**/*.{ts,tsx,js,jsx,mjs,cjs,mts,cts}"'
 # ESLint loads these before eslint.config.cjs, so ours would be silently ignored next to one of them.
@@ -281,6 +281,8 @@ def write_shared(plan: Plan) -> None:
         gitignore += ["build/", "dist/"]
     if py:
         gitignore += [".venv/", "__pycache__/", ".pytest_cache/", ".ruff_cache/", ".coverage"]
+    if plan.graphify:
+        gitignore.append("graphify-out/")
     ap.ensure_gitignore(gitignore)
 
 

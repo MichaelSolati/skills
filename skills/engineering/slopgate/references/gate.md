@@ -9,8 +9,8 @@ first, and the first three block the commit:
 1. `lint`: format, lint rules, import sorting and types (Python-only repos run types as the separate `lint-types` hook)
 2. `dupes`
 3. `coverage`: runs the tests, so a separate `test` step would run them twice
-4. `command -v graphify >/dev/null 2>&1 && graphify update . && git add graphify-out || true`: refreshes the map and
-   stages it. It is skipped silently when graphify is not installed, so it can never block a commit. Added only when graphify is
+4. `command -v graphify >/dev/null 2>&1 && graphify update . || true`: refreshes the map, which `.gitignore` keeps out of
+   commits. It is skipped silently when graphify is not installed, so it can never block a commit. Added only when graphify is
    installed or you pass `apply.py --graphify`.
 
 Every setup also gets a `Commands` section in `AGENTS.md`, written from `assets/setups/commands-*.md`, so an agent finds
@@ -78,6 +78,6 @@ lists by hand if you have customized them.
 ## Housekeeping `apply.py` handles
 
 - `.gitignore` gets `node_modules/` and `coverage/` (JavaScript), `build/` and `dist/` (TypeScript), and `.venv/`,
-  `__pycache__/`, `.pytest_cache/`, `.ruff_cache/` and `.coverage` (Python). Without `build/`, `tsc --noEmit` leaves `build/tsconfig.tsbuildinfo` behind and it shows up as a
+  `__pycache__/`, `.pytest_cache/`, `.ruff_cache/` and `.coverage` (Python), plus `graphify-out/` when graphify is on. Without `build/`, `tsc --noEmit` leaves `build/tsconfig.tsbuildinfo` behind and it shows up as a
   modified tracked file after the first commit.
 - A git repo must exist before installing, or husky skips setup silently.
